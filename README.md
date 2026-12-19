@@ -20,3 +20,7 @@ Updates come with `brew upgrade` (asks for sudo, reinstalls the pkg, reloads the
 Push a tag `vX.Y.Z` → GitHub Actions builds `mac-scripts-vX.Y.Z.pkg`, attaches it to a release, and bumps `Casks/mac-scripts.rb`.
 
 WireGuard configs (`/etc/wireguard`, or `/opt/homebrew/etc/wireguard`) hold keys and stay out of this repo.
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE).
