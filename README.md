@@ -24,13 +24,14 @@ Updates come with `brew upgrade` (asks for sudo, reinstalls the pkg, reloads the
 Push a tag `vX.Y.Z` → GitHub Actions builds `mac-scripts-vX.Y.Z.pkg`, attaches it to a release, and bumps `Casks/mac-scripts.rb`.
 
 ## WireGuard keys
-The configs here have no keys. The pkg installs them into `/etc/wireguard` (or `/opt/homebrew/etc/wireguard`)
-when a tunnel's config is missing, and on upgrade overwrites only the ones it installed (marked `# managed by mac-scripts`).
+The configs here have no keys. Every install and `brew upgrade` writes them to `/etc/wireguard`
+(or `/opt/homebrew/etc/wireguard`), overwriting what's there, so a config change rolls out with a release:
+edit the config in this repo, not on the machine.
 On up, `PostUp = /usr/local/bin/wg-keychain apply %i <tunnel>` reads the keys from the System keychain
 (service `wg-<tunnel>`); with no key there, the tunnel doesn't come up.
 
-- Existing config with keys inside: `sudo wg-keychain import wg0` moves the keys to the keychain and swaps in the shipped config (old file kept as `wg0.conf.bak`).
-- New machine: `sudo wg-keychain set wg0` and paste the private key.
+- Existing config with keys inside: the install moves them to the keychain first (`wg-keychain import`, old file kept as `wg0.conf.bak`, delete it once the tunnel works). If that fails the old config stays.
+- New machine: `sudo wg-keychain set wg0` and paste the private key (preshared key: put it in the config once and run `sudo wg-keychain import wg0`).
 
 After `brew uninstall` the configs stay but `wg-keychain` is gone, so the tunnels won't come up until the key lines are put back (`wg0.conf.bak`).
 

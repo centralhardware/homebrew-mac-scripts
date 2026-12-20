@@ -28,18 +28,19 @@ for h in /Users/*; do
   done
 done
 rm -rf /usr/local/share/mac-scripts/fish   # old location
-# WireGuard configs (no keys, see wg-keychain): installed when missing or still ours.
-# A config holding its own keys is left alone until `sudo wg-keychain import <tunnel>`.
+# WireGuard configs (no keys, see wg-keychain): always overwritten, so brew upgrade rolls
+# out config changes. A config that still holds its keys first has them moved to the System
+# keychain (wg-keychain import, old file kept as .bak); if that fails it's left alone.
 wgdir=/etc/wireguard
 [ -d /opt/homebrew/etc/wireguard ] && [ ! -d "$wgdir" ] && wgdir=/opt/homebrew/etc/wireguard
 mkdir -p "$wgdir"
 for f in /usr/local/share/mac-scripts/wireguard/*.conf; do
   [ -e "$f" ] || continue
-  c="$wgdir/$(basename "$f")"
-  if [ ! -e "$c" ] || grep -q '^# managed by mac-scripts' "$c"; then
-    install -m 600 -o root -g wheel "$f" "$c"
+  t=$(basename "$f" .conf) c="$wgdir/$(basename "$f")"
+  if [ -e "$c" ] && grep -Eq '^[[:space:]]*(PrivateKey|PresharedKey)' "$c"; then
+    /usr/local/bin/wg-keychain import "$t" || echo "$c: keys not moved to the keychain, left as is"
   else
-    echo "$c has its own keys: run sudo wg-keychain import $(basename "$f" .conf)"
+    install -m 600 -o root -g wheel "$f" "$c"
   fi
 done
 exit 0

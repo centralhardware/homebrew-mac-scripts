@@ -45,7 +45,7 @@ case "$cmd" in
     t=$1 conf="$DIR/$1.conf"
     [ "$(id -u)" = 0 ] || die "run with sudo"
     [ -r "$conf" ] || die "$conf not found"
-    grep -q '^# managed by mac-scripts' "$conf" && die "$conf is already the shipped config"
+    grep -Eq '^[[:space:]]*PrivateKey' "$conf" || die "$conf has no keys to import"
     awk -F= '
       /^\[Peer\]/ { peer = "" }
       { k = $1; gsub(/[ \t]/, "", k); v = substr($0, index($0, "=") + 1); gsub(/[ \t]/, "", v) }
