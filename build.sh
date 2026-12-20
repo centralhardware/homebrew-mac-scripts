@@ -12,6 +12,7 @@ install -m 644 LaunchDaemons/*.plist "$root/usr/local/share/mac-scripts/daemons/
 install -m 644 LaunchAgents/*.plist "$root/Library/LaunchAgents/"
 install -m 644 fish/*.fish "$root/usr/local/share/fish/vendor_functions.d/"
 install -m 600 wireguard/*.conf "$root/usr/local/share/mac-scripts/wireguard/"
+install -m 644 ssh/mac-scripts.conf "$root/usr/local/share/mac-scripts/"
 # configs must never carry keys: they live in the System keychain (wg-keychain)
 if grep -El '^[[:space:]]*(PrivateKey|PresharedKey)' wireguard/*.conf; then
   echo "key in a shipped WireGuard config" >&2; exit 1

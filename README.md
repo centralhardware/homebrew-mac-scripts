@@ -9,6 +9,7 @@ Login-time automation for the MacBook, shipped as a `.pkg`.
 | `me.focus.off` agent | in `working`: runs the "Work Focus" shortcut at login and "Work Focus Off" at logout (also restart / shutdown; not fast user switching). Any other user logging in also runs "Work Focus Off", as a fallback for a logout where it didn't get through. Log: `~/Library/Logs/work-focus.log` |
 | `wgup` / `wgdown` fish functions | swap between wg0 and wg1 by hand |
 | `userbot` / `claudesrv` fish functions | `userbot [since]`: follow the userbot's docker logs; `claudesrv [session]`: attach to the tmux session on the Claude server (both need wg0) |
+| `ssh/mac-scripts.conf` → `/etc/ssh/ssh_config.d/50-mac-scripts.conf` | ssh connection reuse (10 min) for the `claudesrv` / `userbot` servers, every user |
 | `wireguard/wg0.conf`, `wg1.conf` + `wg-keychain` | the tunnel configs, without keys: `PostUp` takes them from the System keychain |
 
 Fish functions go to `/usr/local/share/fish/vendor_functions.d`, so every user gets them; a copy with the same name in `~/.config/fish/functions` wins over the shipped one.
@@ -17,6 +18,7 @@ Fish functions go to `/usr/local/share/fish/vendor_functions.d`, so every user g
 ```
 brew install --cask centralhardware/mac-scripts/mac-scripts
 ```
+Pulls in `wireguard-tools` (wg-quick, wireguard-go, bash 4+).
 Updates come with `brew upgrade` (asks for sudo, reinstalls the pkg, reloads the daemons).
 `brew uninstall --cask mac-scripts` unloads everything and removes the files.
 

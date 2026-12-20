@@ -7,6 +7,8 @@ cask "mac-scripts" do
   desc "Login automation: per-user timezone, WireGuard configs and switch, Focus off, fish helpers"
   homepage "https://github.com/centralhardware/homebrew-mac-scripts"
 
+  depends_on formula: "wireguard-tools" # wg-quick, wireguard-go, bash 4+
+
   pkg "mac-scripts-v#{version}.pkg"
 
   uninstall launchctl: [
@@ -14,5 +16,6 @@ cask "mac-scripts" do
               "me.centralhardware.wg-user-switch",
               "me.focus.off",
             ],
-            pkgutil:   "me.centralhardware.mac-scripts"
+            pkgutil:   "me.centralhardware.mac-scripts",
+            delete:    "/etc/ssh/ssh_config.d/50-mac-scripts.conf"
 end

@@ -43,4 +43,6 @@ for f in /usr/local/share/mac-scripts/wireguard/*.conf; do
     install -m 600 -o root -g wheel "$f" "$c"
   fi
 done
+# ssh client config for every user (not in the payload: /etc is a symlink, copy it instead)
+install -m 644 -o root -g wheel /usr/local/share/mac-scripts/mac-scripts.conf /etc/ssh/ssh_config.d/50-mac-scripts.conf
 exit 0
