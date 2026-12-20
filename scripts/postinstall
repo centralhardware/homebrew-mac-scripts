@@ -18,11 +18,28 @@ working: wg1
 alex: wg0
 *: wg1
 EOF
-# Fish functions for every real user that has fish config
+# Fish functions now ship in /usr/local/share/fish/vendor_functions.d (all users). Copies
+# in ~/.config/fish/functions would shadow them: drop the ones identical to what we ship.
 for h in /Users/*; do
-  u=$(basename "$h"); [ -d "$h/.config/fish" ] || continue
-  mkdir -p "$h/.config/fish/functions"
-  cp /usr/local/share/mac-scripts/fish/*.fish "$h/.config/fish/functions/"
-  chown -R "$u" "$h/.config/fish/functions"
+  for f in /usr/local/share/fish/vendor_functions.d/*.fish; do
+    c="$h/.config/fish/functions/$(basename "$f")"
+    [ -e "$c" ] || continue
+    if cmp -s "$f" "$c"; then rm -f "$c"; else echo "kept edited $c (it shadows the shipped one)"; fi
+  done
+done
+rm -rf /usr/local/share/mac-scripts/fish   # old location
+# WireGuard configs (no keys, see wg-keychain): installed when missing or still ours.
+# A config holding its own keys is left alone until `sudo wg-keychain import <tunnel>`.
+wgdir=/etc/wireguard
+[ -d /opt/homebrew/etc/wireguard ] && [ ! -d "$wgdir" ] && wgdir=/opt/homebrew/etc/wireguard
+mkdir -p "$wgdir"
+for f in /usr/local/share/mac-scripts/wireguard/*.conf; do
+  [ -e "$f" ] || continue
+  c="$wgdir/$(basename "$f")"
+  if [ ! -e "$c" ] || grep -q '^# managed by mac-scripts' "$c"; then
+    install -m 600 -o root -g wheel "$f" "$c"
+  else
+    echo "$c has its own keys: run sudo wg-keychain import $(basename "$f" .conf)"
+  fi
 done
 exit 0

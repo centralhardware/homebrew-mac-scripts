@@ -4,7 +4,7 @@ cask "mac-scripts" do
 
   url "https://github.com/centralhardware/homebrew-mac-scripts/releases/download/v#{version}/mac-scripts-v#{version}.pkg"
   name "mac-scripts"
-  desc "Login automation: per-user timezone, WireGuard switch, Focus off"
+  desc "Login automation: per-user timezone, WireGuard configs and switch, Focus off, fish helpers"
   homepage "https://github.com/centralhardware/homebrew-mac-scripts"
 
   pkg "mac-scripts-v#{version}.pkg"
