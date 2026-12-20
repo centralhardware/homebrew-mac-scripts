@@ -18,11 +18,44 @@ working: wg1
 alex: wg0
 *: wg1
 EOF
-# Fish functions for every real user that has fish config
+# Fish functions now ship in /usr/local/share/fish/vendor_functions.d (all users). Copies
+# in ~/.config/fish/functions would shadow them: drop the ones identical to what we ship.
 for h in /Users/*; do
-  u=$(basename "$h"); [ -d "$h/.config/fish" ] || continue
-  mkdir -p "$h/.config/fish/functions"
-  cp /usr/local/share/mac-scripts/fish/*.fish "$h/.config/fish/functions/"
-  chown -R "$u" "$h/.config/fish/functions"
+  for f in /usr/local/share/fish/vendor_functions.d/*.fish; do
+    c="$h/.config/fish/functions/$(basename "$f")"
+    [ -e "$c" ] || continue
+    if cmp -s "$f" "$c"; then rm -f "$c"; else echo "kept edited $c (it shadows the shipped one)"; fi
+  done
 done
+rm -rf /usr/local/share/mac-scripts/fish   # old location
+# WireGuard configs (no keys, see wg-keychain): always overwritten, so brew upgrade rolls
+# out config changes. A config that still holds its keys first has them moved to the System
+# keychain (wg-keychain import, old file kept as .bak); if that fails it's left alone.
+wgdir=/etc/wireguard   # root-only and first in wg-quick's search, unlike /opt/homebrew/etc/wireguard
+mkdir -p "$wgdir"
+for f in /usr/local/share/mac-scripts/wireguard/*.conf; do
+  [ -e "$f" ] || continue
+  t=$(basename "$f" .conf) c="$wgdir/$(basename "$f")"
+  if [ -e "$c" ] && grep -Eq '^[[:space:]]*(PrivateKey|PresharedKey)' "$c"; then
+    /usr/local/bin/wg-keychain import "$t" || echo "$c: keys not moved to the keychain, left as is"
+  else
+    install -m 600 -o root -g wheel "$f" "$c"
+  fi
+done
+# ssh client config for every user (not in the payload: /etc is a symlink, copy it instead)
+install -m 644 -o root -g wheel /usr/local/share/mac-scripts/mac-scripts.conf /etc/ssh/ssh_config.d/50-mac-scripts.conf
+# sudoers: only a file visudo accepts, a broken one would lock everyone out of sudo
+if visudo -cf /usr/local/share/mac-scripts/sudoers >/dev/null; then
+  install -m 440 -o root -g wheel /usr/local/share/mac-scripts/sudoers /etc/sudoers.d/mac-scripts
+  # the hand-made predecessor, removed only when untouched
+  old=/etc/sudoers.d/wgswitch
+  [ -e "$old" ] && diff -bq "$old" - >/dev/null <<'OLD' && rm -f "$old"
+Cmnd_Alias WGSWITCH = /opt/homebrew/bin/wg-quick up *, /opt/homebrew/bin/wg-quick down *, /bin/ls /etc/wireguard, /bin/ls /var/run/wireguard
+# wg-quick needs Homebrew's bash 4+ and wireguard-go on PATH
+Defaults!WGSWITCH secure_path="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+working ALL=(root) NOPASSWD: WGSWITCH
+OLD
+else
+  echo "shipped sudoers rejected by visudo, not installed"
+fi
 exit 0

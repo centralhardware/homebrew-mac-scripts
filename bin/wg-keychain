@@ -1,0 +1,78 @@
+#!/bin/bash
+# WireGuard keys live in the System keychain, not in /etc/wireguard/*.conf: the configs
+# shipped by mac-scripts have no keys and set them in PostUp:
+#   PostUp = wg-keychain apply %i <tunnel>
+# Keychain items: service "wg-<tunnel>", account "private-key" or "psk:<peer public key>".
+#
+#   sudo wg-keychain import <tunnel>   copy the keys from the current /etc/wireguard/<tunnel>.conf
+#                                      into the keychain, then put the shipped config (no keys)
+#                                      in its place; the old file is kept as <tunnel>.conf.bak
+#   sudo wg-keychain set <tunnel>      read a private key from stdin
+#   wg-keychain apply <iface> <tunnel> (PostUp) give the interface its keys
+set -euo pipefail
+# root script: system tools first, so a writable /opt/homebrew/bin can't replace them (wg itself comes from there)
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
+KC=/Library/Keychains/System.keychain
+SHIPPED=/usr/local/share/mac-scripts/wireguard
+DIR=/etc/wireguard   # root-only and first in wg-quick's search
+
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+die() { echo "wg-keychain: $*" >&2; exit 1; }
+
+store() {   # <tunnel> <account> <secret>
+  security add-generic-password -U -s "wg-$1" -a "$2" -w "$3" \
+    -T /usr/bin/security "$KC" >/dev/null
+}
+fetch() {   # <tunnel> <account>
+  security find-generic-password -s "wg-$1" -a "$2" -w "$KC" 2>/dev/null
+}
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  apply)
+    [ $# -eq 2 ] || usage
+    iface=$1 t=$2
+    key=$(fetch "$t" private-key) || die "no private key for $t in the System keychain (sudo wg-keychain import $t)"
+    wg set "$iface" private-key <(echo "$key")
+    # preshared keys, one per peer that has one
+    for peer in $(wg show "$iface" peers); do
+      psk=$(fetch "$t" "psk:$peer") || continue
+      wg set "$iface" peer "$peer" preshared-key <(echo "$psk")
+    done
+    ;;
+  import)
+    [ $# -eq 1 ] || usage
+    t=$1 conf="$DIR/$1.conf"
+    [ "$(id -u)" = 0 ] || die "run with sudo"
+    [ -r "$conf" ] || die "$conf not found"
+    grep -Eq '^[[:space:]]*PrivateKey' "$conf" || die "$conf has no keys to import"
+    awk -F= '
+      /^\[Peer\]/ { peer = "" }
+      { k = $1; gsub(/[ \t]/, "", k); v = substr($0, index($0, "=") + 1); gsub(/[ \t]/, "", v) }
+      k == "PrivateKey"   { print "private-key", v }
+      k == "PublicKey"    { peer = v; if (psk != "") { print "psk:" peer, psk; psk = "" } }
+      k == "PresharedKey" { if (peer != "") print "psk:" peer, v; else psk = v }
+    ' "$conf" | while read -r account secret; do
+      store "$t" "$account" "$secret"
+      echo "stored $account for $t"
+    done
+    fetch "$t" private-key >/dev/null || die "$conf has no PrivateKey"
+    if [ -e "$SHIPPED/$t.conf" ]; then
+      cp -p "$conf" "$conf.bak"
+      install -m 600 -o root -g wheel "$SHIPPED/$t.conf" "$conf"
+      echo "$conf replaced by the shipped config, old one in $conf.bak (delete it once the tunnel works)"
+    else
+      echo "no shipped config for $t: remove the key lines from $conf and add"
+      echo "  PostUp = wg-keychain apply %i $t"
+    fi
+    ;;
+  set)
+    [ $# -eq 1 ] || usage
+    [ "$(id -u)" = 0 ] || die "run with sudo"
+    read -r -s -p "private key for $1: " key; echo
+    [ -n "$key" ] || die "empty key"
+    store "$1" private-key "$key"
+    echo "stored private-key for $1"
+    ;;
+  *) usage ;;
+esac
