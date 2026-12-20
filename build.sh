@@ -20,6 +20,5 @@ if grep -El '^[[:space:]]*(PrivateKey|PresharedKey)' wireguard/*.conf; then
   echo "key in a shipped WireGuard config" >&2; exit 1
 fi
 echo "$V" > "$root/usr/local/share/mac-scripts/VERSION"
-xattr -cr "$root"   # no ._ AppleDouble files in the payload
 pkgbuild --root "$root" --scripts scripts --identifier me.centralhardware.mac-scripts \
   --version "${V#v}" --ownership recommended "mac-scripts-$V.pkg"
