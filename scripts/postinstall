@@ -31,8 +31,7 @@ rm -rf /usr/local/share/mac-scripts/fish   # old location
 # WireGuard configs (no keys, see wg-keychain): always overwritten, so brew upgrade rolls
 # out config changes. A config that still holds its keys first has them moved to the System
 # keychain (wg-keychain import, old file kept as .bak); if that fails it's left alone.
-wgdir=/etc/wireguard
-[ -d /opt/homebrew/etc/wireguard ] && [ ! -d "$wgdir" ] && wgdir=/opt/homebrew/etc/wireguard
+wgdir=/etc/wireguard   # root-only and first in wg-quick's search, unlike /opt/homebrew/etc/wireguard
 mkdir -p "$wgdir"
 for f in /usr/local/share/mac-scripts/wireguard/*.conf; do
   [ -e "$f" ] || continue

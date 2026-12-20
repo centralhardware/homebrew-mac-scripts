@@ -27,8 +27,8 @@ Updates come with `brew upgrade` (asks for sudo, reinstalls the pkg, reloads the
 Push a tag `vX.Y.Z` → GitHub Actions builds `mac-scripts-vX.Y.Z.pkg`, attaches it to a release, and bumps `Casks/mac-scripts.rb`.
 
 ## WireGuard keys
-The configs here have no keys. Every install and `brew upgrade` writes them to `/etc/wireguard`
-(or `/opt/homebrew/etc/wireguard`), overwriting what's there, so a config change rolls out with a release:
+The configs here have no keys. Every install and `brew upgrade` writes them to `/etc/wireguard` (root-only, and
+searched by wg-quick before the user-writable `/opt/homebrew/etc/wireguard`), overwriting what's there, so a config change rolls out with a release:
 edit the config in this repo, not on the machine.
 On up, `PostUp = /usr/local/bin/wg-keychain apply %i <tunnel>` reads the keys from the System keychain
 (service `wg-<tunnel>`); with no key there, the tunnel doesn't come up.

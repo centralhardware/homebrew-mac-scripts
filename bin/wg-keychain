@@ -14,8 +14,7 @@ set -euo pipefail
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
 KC=/Library/Keychains/System.keychain
 SHIPPED=/usr/local/share/mac-scripts/wireguard
-DIR=/etc/wireguard
-[ -d /opt/homebrew/etc/wireguard ] && [ ! -d "$DIR" ] && DIR=/opt/homebrew/etc/wireguard
+DIR=/etc/wireguard   # root-only and first in wg-quick's search
 
 usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 die() { echo "wg-keychain: $*" >&2; exit 1; }
