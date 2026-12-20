@@ -4,8 +4,7 @@
 # nothing after the colon = no tunnels; user not listed = leave tunnels alone).
 # A config edit applies from the next login or switch.
 # Tunnels changed by hand afterwards are left alone until the next switch.
-# root script: system tools first, so a writable /opt/homebrew/bin can't replace them (wg itself comes from there)
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 RUN=/var/run/wireguard
 STATE=/var/run/wg-user-switch   # cleared at boot
 mkdir -p "$STATE"
