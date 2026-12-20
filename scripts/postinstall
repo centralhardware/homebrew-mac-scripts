@@ -45,4 +45,18 @@ for f in /usr/local/share/mac-scripts/wireguard/*.conf; do
 done
 # ssh client config for every user (not in the payload: /etc is a symlink, copy it instead)
 install -m 644 -o root -g wheel /usr/local/share/mac-scripts/mac-scripts.conf /etc/ssh/ssh_config.d/50-mac-scripts.conf
+# sudoers: only a file visudo accepts, a broken one would lock everyone out of sudo
+if visudo -cf /usr/local/share/mac-scripts/sudoers >/dev/null; then
+  install -m 440 -o root -g wheel /usr/local/share/mac-scripts/sudoers /etc/sudoers.d/mac-scripts
+  # the hand-made predecessor, removed only when untouched
+  old=/etc/sudoers.d/wgswitch
+  [ -e "$old" ] && diff -bq "$old" - >/dev/null <<'OLD' && rm -f "$old"
+Cmnd_Alias WGSWITCH = /opt/homebrew/bin/wg-quick up *, /opt/homebrew/bin/wg-quick down *, /bin/ls /etc/wireguard, /bin/ls /var/run/wireguard
+# wg-quick needs Homebrew's bash 4+ and wireguard-go on PATH
+Defaults!WGSWITCH secure_path="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+working ALL=(root) NOPASSWD: WGSWITCH
+OLD
+else
+  echo "shipped sudoers rejected by visudo, not installed"
+fi
 exit 0

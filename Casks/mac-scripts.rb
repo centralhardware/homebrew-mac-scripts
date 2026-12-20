@@ -17,5 +17,8 @@ cask "mac-scripts" do
               "me.focus.off",
             ],
             pkgutil:   "me.centralhardware.mac-scripts",
-            delete:    "/etc/ssh/ssh_config.d/50-mac-scripts.conf"
+            delete:    [
+              "/etc/ssh/ssh_config.d/50-mac-scripts.conf",
+              "/etc/sudoers.d/mac-scripts",
+            ]
 end

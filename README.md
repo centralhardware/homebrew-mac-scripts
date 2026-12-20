@@ -10,6 +10,7 @@ Login-time automation for the MacBook, shipped as a `.pkg`.
 | `wgup` / `wgdown` fish functions | swap between wg0 and wg1 by hand |
 | `userbot` / `claudesrv` fish functions | `userbot [since]`: follow the userbot's docker logs; `claudesrv [session]`: attach to the tmux session on the Claude server (both need wg0) |
 | `ssh/mac-scripts.conf` → `/etc/ssh/ssh_config.d/50-mac-scripts.conf` | ssh connection reuse (10 min) for the `claudesrv` / `userbot` servers, every user |
+| `sudoers/mac-scripts` → `/etc/sudoers.d/mac-scripts` | `working` runs `wg-quick up/down wg0/wg1` without a password (installed only if `visudo -c` accepts it) |
 | `wireguard/wg0.conf`, `wg1.conf` + `wg-keychain` | the tunnel configs, without keys: `PostUp` takes them from the System keychain |
 
 Fish functions go to `/usr/local/share/fish/vendor_functions.d`, so every user gets them; a copy with the same name in `~/.config/fish/functions` wins over the shipped one.
