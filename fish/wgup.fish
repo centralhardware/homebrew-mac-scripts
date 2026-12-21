@@ -1,3 +1,3 @@
 function wgup
- sudo wg-quick down wg1 2>/dev/null; sudo wg-quick up wg0 $argv; 
+    __wg_switch wg0 wg1
 end
