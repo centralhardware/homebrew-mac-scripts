@@ -1,0 +1,52 @@
+#!/bin/bash
+# At login: Terminal with two tabs, `userbot` in the first and `claudesrv` in the second.
+# Waits for the tunnel first. Log: ~/Library/Logs/login-tabs.log
+exec >> "$HOME/Library/Logs/login-tabs.log" 2>&1
+log() { echo "$(date '+%F %T') $*"; }
+me=$(id -un)
+
+# Ready = wg-user-switch is done with this login (otherwise the previous user's tunnel may
+# still answer and then be taken down under the ssh session) and both servers answer on 22.
+ready() {
+  [ "$(cat /var/run/wg-user-switch/ready 2>/dev/null)" = "$me" ] &&
+    nc -z -G 2 10.168.0.77 22 2>/dev/null &&
+    nc -z -G 2 10.168.0.55 22 2>/dev/null
+}
+deadline=$((SECONDS + 120))
+until ready; do
+  # open the tabs anyway: ssh then shows what's wrong
+  [ $SECONDS -ge $deadline ] && { log "not ready after 120 s, opening anyway"; break; }
+  sleep 2
+done
+
+osascript - "/opt/homebrew/bin/fish -ic userbot" "/opt/homebrew/bin/fish -ic claudesrv" <<'OSA'
+on run {first_cmd, second_cmd}
+  set was_running to application "Terminal" is running
+  tell application "Terminal"
+    activate
+    delay 2
+    -- a fresh start already has an empty window: use it instead of leaving it behind
+    set reuse to false
+    if not was_running and (count of windows) > 0 then set reuse to not (busy of front window)
+    if reuse then
+      do script first_cmd in front window
+    else
+      do script first_cmd
+    end if
+    delay 1
+    activate
+    set tabs_before to count of tabs of front window
+    try
+      -- Terminal's dictionary can't make tabs: press Cmd+T (key code, any keyboard layout)
+      tell application "System Events" to key code 17 using command down
+      delay 1
+      if (count of tabs of front window) is tabs_before then error "no new tab"
+      do script second_cmd in selected tab of front window
+    on error reason
+      log "second tab failed (" & reason & "), using a second window"
+      do script second_cmd
+    end try
+  end tell
+end run
+OSA
+log "osascript: exit $?"

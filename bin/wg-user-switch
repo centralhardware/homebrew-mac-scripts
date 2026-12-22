@@ -38,12 +38,15 @@ set_active() {
 
 user=$(stat -f %Su /dev/console)
 case "$user" in
-  ""|root|loginwindow|_mbsetupuser) rm -f "$STATE/user"; exit 0 ;;   # login screen: the next login counts as a switch
+  ""|root|loginwindow|_mbsetupuser) rm -f "$STATE/user" "$STATE/ready"; exit 0 ;;   # login screen: the next login counts as a switch
 esac
 
 # Once per login or switch: anything changed by hand later is left alone.
 [ "$user" = "$(cat "$STATE/user" 2>/dev/null)" ] && exit 0
 echo "$user" > "$STATE/user"
+rm -f "$STATE/ready"
+# "ready" tells login-tabs that the tunnels are settled for this user.
+done_for_user() { echo "$user" > "$STATE/ready"; }
 
 CONF=${CONF:-/etc/mac-scripts.conf}
 # The user's own line wins over "*"; exit 1 = neither is there.
@@ -52,7 +55,7 @@ line=$(awk -F: -v u="$user" '
   NF < 2 { next }
   k == u   { own = $2; o = 1 }
   k == "*" { any = $2; a = 1 }
-  END { if (o) print own; else if (a) print any; else exit 1 }' "$CONF") || exit 0
+  END { if (o) print own; else if (a) print any; else exit 1 }' "$CONF") || { done_for_user; exit 0; }
 want=$(echo "$line" | tr -s ' \t' '\n' | grep . | sort -u | xargs)
 
 log "$user in front, switching to: ${want:-no tunnels}"
@@ -63,4 +66,5 @@ for try in 1 2 3 4 5; do
   sleep 5
   [ "$(stat -f %Su /dev/console)" = "$user" ] || break
 done
+done_for_user
 exit 0
