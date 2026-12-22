@@ -24,29 +24,98 @@ on run {first_cmd, second_cmd}
   set was_running to application "Terminal" is running
   tell application "Terminal"
     activate
-    delay 2
+    delay 3 -- let restored windows come back and their shells settle
+    my close_restored()
     -- a fresh start already has an empty window: use it instead of leaving it behind
     set reuse to false
-    if not was_running and (count of windows) > 0 then set reuse to not (busy of front window)
+    if not was_running and (count of windows) > 0 then set reuse to my is_blank(selected tab of front window)
     if reuse then
-      do script first_cmd in front window
+      set first_tab to do script first_cmd in front window
     else
-      do script first_cmd
+      set first_tab to do script first_cmd
     end if
+    set custom title of first_tab to "userbot"
     delay 1
     activate
-    set tabs_before to count of tabs of front window
+    set tabs_before to my tab_total()
     try
       -- Terminal's dictionary can't make tabs: press Cmd+T (key code, any keyboard layout)
       tell application "System Events" to key code 17 using command down
       delay 1
-      if (count of tabs of front window) is tabs_before then error "no new tab"
-      do script second_cmd in selected tab of front window
+      if my tab_total() is tabs_before then error "no new tab"
+      set second_tab to do script second_cmd in selected tab of front window
     on error reason
       log "second tab failed (" & reason & "), using a second window"
-      do script second_cmd
+      set second_tab to do script second_cmd
     end try
+    set custom title of second_tab to "claudesrv"
   end tell
 end run
+
+-- Ours from a previous session, brought back by macOS: our title or command, nothing running.
+on is_stale(t)
+  tell application "Terminal"
+    if busy of t then return false
+    if custom title of t is in {"userbot", "claudesrv"} then return true
+    set h to history of t
+    return h contains "fish -ic userbot" or h contains "fish -ic claudesrv"
+  end tell
+end is_stale
+
+on close_restored()
+  tell application "Terminal"
+    repeat with wid in (id of every window)
+      try
+        set w to window id wid
+        set stale to {}
+        repeat with i from (count of tabs of w) to 1 by -1
+          if my is_stale(tab i of w) then set end of stale to i
+        end repeat
+        if (count of stale) > 0 then
+          if (count of stale) is (count of tabs of w) then
+            close w
+          else
+            -- other tabs share the window: close ours one by one with Cmd+W
+            repeat with i in stale
+              set index of w to 1
+              set selected of tab i of w to true
+              activate
+              delay 0.5
+              tell application "System Events" to key code 13 using command down
+              delay 0.5
+            end repeat
+          end if
+        end if
+      on error reason
+        log "could not close a restored tab: " & reason
+      end try
+    end repeat
+  end tell
+end close_restored
+
+-- an untouched window has at most the "Last login" line and a prompt
+on is_blank(t)
+  tell application "Terminal"
+    if busy of t then return false
+    set n to 0
+    repeat with l in paragraphs of (history of t)
+      if (length of l) > 0 then set n to n + 1
+    end repeat
+    return n < 4
+  end tell
+end is_blank
+
+-- across all windows: depending on the macOS version a tab shows up as a tab or as a window
+on tab_total()
+  set n to 0
+  tell application "Terminal"
+    repeat with w in windows
+      try
+        set n to n + (count of tabs of w)
+      end try
+    end repeat
+  end tell
+  return n
+end tab_total
 OSA
 log "osascript: exit $?"
