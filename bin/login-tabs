@@ -70,9 +70,10 @@ end is_stale
 
 on close_restored()
   tell application "Terminal"
-    repeat with wid in (id of every window)
+    set window_ids to id of every window
+    repeat with wid in window_ids
       try
-        set w to window id wid
+        set w to window id (contents of wid)
         set stale to {}
         repeat with i from (count of tabs of w) to 1 by -1
           if my is_stale(tab i of w) then set end of stale to i
