@@ -5,6 +5,8 @@ chmod 644 /Library/LaunchDaemons/me.*.plist /Library/LaunchAgents/me.*.plist
 # Installing is not a login: leave the tunnels of whoever is in front alone
 mkdir -p /var/run/wg-user-switch
 stat -f %Su /dev/console > /var/run/wg-user-switch/user
+# login-tabs was dropped: remove what older versions installed
+rm -f /Library/LaunchAgents/me.login-tabs.plist /usr/local/bin/login-tabs
 for p in /usr/local/share/mac-scripts/daemons/*.plist; do
   l=$(basename "$p" .plist)
   launchctl bootout system/"$l" 2>/dev/null
