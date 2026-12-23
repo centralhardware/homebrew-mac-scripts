@@ -1,6 +1,6 @@
 cask "mac-scripts" do
-  version "1.4.1"
-  sha256 "c725bc32ba8b4e98801aea9eac3d383c8e19923866d73a80be27bc6fe7df82c7"
+  version "1.4.2"
+  sha256 "8fc9a0f5765cd51e22b09228e29f94dde0e74ba738e44dcf48e2f9bc6a9f92e1"
 
   url "https://github.com/centralhardware/homebrew-mac-scripts/releases/download/v#{version}/mac-scripts-v#{version}.pkg"
   name "mac-scripts"
