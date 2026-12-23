@@ -21,36 +21,42 @@ done
 
 osascript - "/opt/homebrew/bin/fish -ic userbot" "/opt/homebrew/bin/fish -ic claudesrv" <<'OSA'
 on run {first_cmd, second_cmd}
-  set was_running to application "Terminal" is running
   tell application "Terminal"
     activate
     delay 3 -- let restored windows come back and their shells settle
     my close_restored()
-    -- a fresh start already has an empty window: use it instead of leaving it behind
-    set reuse to false
-    if not was_running and (count of windows) > 0 then set reuse to my is_blank(selected tab of front window)
-    if reuse then
-      set first_tab to do script first_cmd in front window
-    else
-      set first_tab to do script first_cmd
-    end if
+    -- an untouched window (such as the one a fresh start opens) is used as it is
+    set first_tab to my open_tab(first_cmd, true)
     set custom title of first_tab to "userbot"
     delay 1
-    activate
-    set tabs_before to my tab_total()
-    try
-      -- Terminal's dictionary can't make tabs: press Cmd+T (key code, any keyboard layout)
-      tell application "System Events" to key code 17 using command down
-      delay 1
-      if my tab_total() is tabs_before then error "no new tab"
-      set second_tab to do script second_cmd in selected tab of front window
-    on error reason
-      log "second tab failed (" & reason & "), using a second window"
-      set second_tab to do script second_cmd
-    end try
+    -- never reuse here: the first tab may still look untouched
+    set second_tab to my open_tab(second_cmd, false)
     set custom title of second_tab to "claudesrv"
   end tell
 end run
+
+-- Run cmd in a tab of the existing window; a new window only if there is none or Cmd+T fails.
+on open_tab(cmd, reuse_blank)
+  tell application "Terminal"
+    activate
+    if (count of windows) > 0 then
+      if reuse_blank then
+        if my is_blank(selected tab of front window) then return do script cmd in front window
+      end if
+      set tabs_before to my tab_total()
+      try
+        -- Terminal's dictionary can't make tabs: press Cmd+T (key code, any keyboard layout)
+        tell application "System Events" to key code 17 using command down
+        delay 1
+        if my tab_total() is tabs_before then error "no new tab"
+        return do script cmd in selected tab of front window
+      on error reason
+        log "no tab for " & cmd & " (" & reason & "), using a new window"
+      end try
+    end if
+    return do script cmd
+  end tell
+end open_tab
 
 -- Ours from a previous session, brought back by macOS: our title or command, nothing running.
 on is_stale(t)
