@@ -4,7 +4,7 @@ cask "mac-scripts" do
 
   url "https://github.com/centralhardware/homebrew-mac-scripts/releases/download/v#{version}/mac-scripts-v#{version}.pkg"
   name "mac-scripts"
-  desc "Login automation: per-user timezone, WireGuard configs and switch, Focus off, login tabs, fish helpers"
+  desc "Login automation: per-user timezone, WireGuard configs and switch, Focus off, fish helpers"
   homepage "https://github.com/centralhardware/homebrew-mac-scripts"
 
   depends_on formula: "wireguard-tools" # wg-quick, wireguard-go, bash 4+
@@ -15,7 +15,6 @@ cask "mac-scripts" do
               "me.tz-per-user",
               "me.centralhardware.wg-user-switch",
               "me.focus.off",
-              "me.login-tabs",
             ],
             pkgutil:   "me.centralhardware.mac-scripts",
             delete:    [
