@@ -1,5 +1,5 @@
 # Installed by mac-scripts into /etc/sudoers.d/mac-scripts (checked with visudo first).
-# wgup / wgdown without a password for working. Only the shipped tunnels: `wg-quick up <any file>`
+# wgfull / wgsplit / wgoff without a password for working. Only the shipped tunnels: `wg-quick up <any file>`
 # would run that file's PostUp as root.
 Cmnd_Alias MAC_SCRIPTS_WG = /opt/homebrew/bin/wg-quick up wg0, /opt/homebrew/bin/wg-quick down wg0, \
                             /opt/homebrew/bin/wg-quick up wg1, /opt/homebrew/bin/wg-quick down wg1, \

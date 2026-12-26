@@ -1,4 +1,4 @@
-# wgup / wgdown: make <target> the active tunnel and take <other> down. A target that is
+# wgfull / wgsplit: make <target> the active tunnel and take <other> down. A target that is
 # already up is not an error.
 function __wg_switch -a target other
     set -l switched
